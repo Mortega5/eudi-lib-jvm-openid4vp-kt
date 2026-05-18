@@ -229,11 +229,11 @@ data class CredentialQuery(
                 "Cannot provide ${OpenId4VPSpec.DCQL_CLAIM_SETS} without ${OpenId4VPSpec.DCQL_CLAIMS}"
             }
         }
-        if (null != trustedAuthorities) {
-            require(trustedAuthorities.isNotEmpty()) {
-                "${OpenId4VPSpec.DCQL_TRUSTED_AUTHORITIES} cannot be empty"
-            }
-        }
+        // if (null != trustedAuthorities) {
+        //     require(trustedAuthorities.isNotEmpty()) {
+        //         "${OpenId4VPSpec.DCQL_TRUSTED_AUTHORITIES} cannot be empty"
+        //     }
+        // }
     }
 
     @Suppress("unused")

@@ -17,6 +17,8 @@ package eu.europa.ec.eudi.openid4vp.internal.request
 
 import eu.europa.ec.eudi.openid4vp.*
 import eu.europa.ec.eudi.openid4vp.RequestValidationError.*
+import eu.europa.ec.eudi.openid4vp.dcql.Credentials
+import eu.europa.ec.eudi.openid4vp.dcql.CredentialSets
 import eu.europa.ec.eudi.openid4vp.dcql.DCQL
 import eu.europa.ec.eudi.openid4vp.internal.ensure
 import eu.europa.ec.eudi.openid4vp.internal.ensureNotNull
@@ -99,12 +101,29 @@ internal class RequestObjectValidator(private val openId4VPConfig: OpenId4VPConf
             else -> throw MissingQuerySource.asException()
         }
 
-        val queryFormats = query.credentials.value.map { it.format }.toSet()
-        ensure(walletSupportsVpFormats.containsAll(queryFormats)) {
+        val supportedCredentials = query.credentials.value
+            .filter { walletSupportsVpFormats.containsAll(listOf(it.format)) }
+        ensure(supportedCredentials.isNotEmpty()) {
             UnsupportedQueryFormats.asException()
         }
 
-        return query
+        if (supportedCredentials.size == query.credentials.value.size) return query
+
+        val supportedIds = supportedCredentials.map { it.id }.toSet()
+        val filteredCredentialSets = query.credentialSets?.value
+            ?.mapNotNull { setQuery ->
+                setQuery.options
+                    .filter { option -> option.value.all { it in supportedIds } }
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { setQuery.copy(options = it) }
+            }
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { CredentialSets(it) }
+
+        return query.copy(
+            credentials = Credentials(supportedCredentials),
+            credentialSets = filteredCredentialSets,
+        )
     }
 
     private fun lookupKnownDCQLQueries(scope: Scope): DCQL {
